@@ -1,3 +1,4 @@
+import type { DetectedDocument } from "./classify";
 import type { ProcessResult } from "./types";
 
 // Laravel recibe la foto, la reenvía a la API de OCR, guarda el resultado y lo regresa tal cual.
@@ -15,7 +16,17 @@ function xsrfToken(): string {
   return match ? decodeURIComponent(match[1]!) : "";
 }
 
-export async function extractDocument(url: string, image: Blob, signal?: AbortSignal): Promise<ProcessResult> {
+/** Lee los datos de un solo documento (o de la foto completa, si no hay clasificador). */
+export function extractDocument(url: string, image: Blob, signal?: AbortSignal): Promise<ProcessResult> {
+  return postImage<ProcessResult>(url, image, signal);
+}
+
+/** Pregunta qué documentos hay en la foto y dónde está cada uno. */
+export async function classifyPhoto(url: string, image: Blob, signal?: AbortSignal): Promise<DetectedDocument[]> {
+  return (await postImage<{ documentos: DetectedDocument[] }>(url, image, signal)).documentos;
+}
+
+async function postImage<T>(url: string, image: Blob, signal?: AbortSignal): Promise<T> {
   const form = new FormData();
   form.append("file", image, image.type === "application/pdf" ? "documento.pdf" : "documento.jpg");
 
@@ -58,7 +69,7 @@ export async function extractDocument(url: string, image: Blob, signal?: AbortSi
       "No pudimos procesar la foto.";
     throw new ApiError(response.status === 419 ? fallback : detail || fallback, response.status);
   }
-  return (await response.json()) as ProcessResult;
+  return (await response.json()) as T;
 }
 
 /** Reduce la foto a un tamaño razonable y la re-codifica como JPEG (respeta la orientación EXIF). */

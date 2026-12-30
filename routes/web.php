@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ClassifyController;
 use App\Http\Controllers\DocumentScanController;
 use App\Http\Controllers\ScanController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,9 @@ Route::get('/', function () {
 
 // Escáner público: cualquiera puede escanear sin iniciar sesión.
 Route::get('/escaner', [ScanController::class, 'create'])->name('escaner');
+Route::post('/escaner/clasificar', [ClassifyController::class, 'store'])
+    ->middleware('throttle:clasificador')
+    ->name('escaner.clasificar');
 Route::post('/escaner/extraer', [ScanController::class, 'store'])
     ->middleware('throttle:escaner')
     ->name('escaner.extraer');

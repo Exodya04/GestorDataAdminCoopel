@@ -2,7 +2,10 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import SecondaryButton from "@/Components/SecondaryButton.vue";
 
-defineProps<{ photoUrl: string }>();
+withDefaults(defineProps<{ photoUrl: string; title?: string; detail?: string }>(), {
+  title: "Leyendo tu documento",
+  detail: "Revisamos la nitidez y extraemos los datos.",
+});
 defineEmits<{ cancel: [] }>();
 
 // La primera lectura carga los modelos de OCR en el servidor y puede tardar ~30 s.
@@ -40,9 +43,9 @@ onBeforeUnmount(() => window.clearTimeout(timer));
       </figure>
 
       <div class="mt-6 text-center" role="status" aria-live="polite">
-        <h1 class="text-lg font-medium text-gray-900">Leyendo tu documento</h1>
+        <h1 class="text-lg font-medium text-gray-900">{{ title }}</h1>
         <p class="mt-2 text-sm text-gray-500">
-          {{ slow ? "La primera lectura puede tardar hasta medio minuto. Ya casi." : "Revisamos la nitidez y extraemos los datos." }}
+          {{ slow ? "La primera lectura puede tardar hasta medio minuto. Ya casi." : detail }}
         </p>
       </div>
     </div>

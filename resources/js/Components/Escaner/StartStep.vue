@@ -3,6 +3,7 @@ import PrimaryButton from "@/Components/PrimaryButton.vue";
 import SecondaryButton from "@/Components/SecondaryButton.vue";
 import ScanIcon from "./ScanIcon.vue";
 
+defineProps<{ several?: boolean }>();
 defineEmits<{ camera: []; gallery: [] }>();
 
 const tips = [
@@ -37,10 +38,11 @@ const tips = [
         </svg>
       </div>
 
-      <h1 class="mt-8 text-2xl font-medium text-gray-900">Escanea tu documento</h1>
+      <h1 class="mt-8 text-2xl font-medium text-gray-900">{{ several ? "Escanea tus documentos" : "Escanea tu documento" }}</h1>
       <p class="mt-4 text-gray-500 leading-relaxed">
         INE (frente o reverso), pasaporte, acta de nacimiento o de defunción, licencia para conducir de la CDMX o
         carátula bancaria. Leemos los datos y te los mostramos para que los revises.
+        <template v-if="several">Puedes poner varios en la misma foto, separados y sin encimarlos.</template>
       </p>
     </div>
 

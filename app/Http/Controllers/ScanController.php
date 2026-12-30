@@ -19,7 +19,7 @@ class ScanController extends Controller
 {
     public function create(): Response
     {
-        return Inertia::render('Escaner');
+        return Inertia::render('Escaner', ['classifies' => ClassifyController::enabled()]);
     }
 
     public function store(Request $request): JsonResponse

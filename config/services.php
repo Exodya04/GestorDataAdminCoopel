@@ -41,4 +41,11 @@ return [
         'timeout' => (int) env('OCR_API_TIMEOUT', 120),
     ],
 
+    // Dice qué documentos hay en una foto. Sin `key`, el escáner no lo usa.
+    'clasificador' => [
+        'url' => env('CLASIFICADOR_API_URL'),
+        'key' => env('CLASIFICADOR_API_KEY'),
+        'timeout' => (int) env('CLASIFICADOR_API_TIMEOUT', 60),
+    ],
+
 ];
