@@ -10,15 +10,21 @@ import ProcessingStep from "@/Components/Escaner/ProcessingStep.vue";
 import ScanResult from "@/Components/Escaner/ScanResult.vue";
 import BatchResult from "@/Components/Escaner/BatchResult.vue";
 import { ApiError, classifyPhoto, extractDocument, normalizePhoto } from "@/Escaner/api";
-import { cropDocument, ocrType, pickExpected, type BatchItem, type DetectedDocument } from "@/Escaner/classify";
-import type { ProcessResult } from "@/Escaner/types";
+import { cropDocument, documentType, pickExpected, type BatchItem, type DetectedDocument } from "@/Escaner/classify";
+import type { DocumentType, ProcessResult } from "@/Escaner/types";
 
-/** `classifies`: hay clasificador, así que una foto puede traer varios documentos. */
-const props = defineProps<{ classifies: boolean }>();
+const props = defineProps<{
+  /** Hay clasificador, así que una foto puede traer varios documentos. */
+  classifies: boolean;
+  /** Tipos de documento de los que se leen los datos. */
+  readable: DocumentType[];
+  /** Cuántos documentos de una foto se leen a la vez. */
+  parallel: number;
+}>();
 
 type Screen = "start" | "camera" | "processing" | "result" | "batch" | "error";
 
-// La foto vive solo en memoria del navegador: Laravel la reenvía a la API de OCR y no la guarda.
+// La foto vive solo en memoria del navegador: Laravel la manda a leer y no la guarda.
 const screen = ref<Screen>("start");
 const result = shallowRef<ProcessResult | null>(null);
 const batch = shallowRef<BatchItem[]>([]);
@@ -72,16 +78,16 @@ async function process(raw: Blob) {
   // La señal es de esta corrida: si se cancela y se empieza otra, `controller` ya es el de la nueva.
   const { signal } = (controller = new AbortController());
   try {
-    // El PDF va tal cual (la API convierte su primera página); las fotos se reducen.
+    // El PDF va tal cual; las fotos se reducen.
     const photo = isPdf(raw) ? raw : await normalizePhoto(raw);
     signal.throwIfAborted();
     setPhoto(photo, raw);
-    // El clasificador no recibe PDF: esos van directo al OCR.
+    // El clasificador no recibe PDF: esos van directo a leerse.
     if (props.classifies && !isPdf(raw)) {
       await processBatch(raw, photo, signal);
       return;
     }
-    const read = await extractDocument(route("escaner.extraer"), photo, signal);
+    const read = await extractDocument(route("escaner.extraer"), photo, null, signal);
     signal.throwIfAborted();
     result.value = read;
     screen.value = "result";
@@ -100,22 +106,31 @@ async function processBatch(raw: Blob, photo: Blob, signal: AbortSignal) {
   if (!detected.length) throw new Error("No encontramos ningún documento en la foto.");
 
   const source = await createImageBitmap(raw, { imageOrientation: "from-image" });
-  const items: BatchItem[] = [];
-  try {
-    // De uno en uno: cada lectura ocupa segundos de CPU en el servidor del OCR.
-    for (const [i, document] of detected.entries()) {
-      progress.value = {
-        title: detected.length === 1 ? "Leyendo tu documento" : `Leyendo ${i + 1} de ${detected.length}`,
-        detail: document.nombre,
-      };
-      items.push(await readDocument(document, source, photo, detected.length === 1, signal));
-      signal.throwIfAborted();
+  const alone = detected.length === 1;
+  const items: BatchItem[] = new Array(detected.length);
+  let next = 0;
+  let done = 0;
+  const showProgress = () => {
+    progress.value = alone
+      ? { title: "Leyendo tu documento", detail: detected[0]!.nombre }
+      : { title: `Leyendo ${detected.length} documentos`, detail: done ? `Listos ${done} de ${detected.length}.` : "Extraemos los datos de cada uno." };
+  };
+  const worker = async () => {
+    while (next < detected.length && !signal.aborted) {
+      const i = next++;
+      items[i] = await readDocument(detected[i]!, source, photo, alone, signal);
+      done++;
+      if (!signal.aborted) showProgress();
     }
-  } catch (error) {
-    for (const item of items) if (item.photoUrl) URL.revokeObjectURL(item.photoUrl);
-    throw error;
-  } finally {
-    source.close();
+  };
+
+  showProgress();
+  // Se espera a todos aunque uno se cancele, para no soltar la foto mientras otro la recorta.
+  await Promise.allSettled(Array.from({ length: Math.min(props.parallel, detected.length) }, worker));
+  source.close();
+  if (signal.aborted) {
+    for (const item of items) if (item?.photoUrl) URL.revokeObjectURL(item.photoUrl);
+    signal.throwIfAborted();
   }
   batch.value = items;
   screen.value = "batch";
@@ -134,10 +149,10 @@ async function readDocument(
     return { ...item, error: (error as Error).message };
   }
 
-  const expected = ocrType(detected);
-  if (!expected) return { ...item, photoUrl: URL.createObjectURL(crop), outcome: "unsupported" };
+  const expected = documentType(detected);
+  if (!expected || !props.readable.includes(expected)) return { ...item, photoUrl: URL.createObjectURL(crop), outcome: "unsupported" };
   try {
-    const read = pickExpected(await extractDocument(route("escaner.extraer"), crop, signal), expected);
+    const read = pickExpected(await extractDocument(route("escaner.extraer"), crop, expected, signal), expected);
     return { ...item, photoUrl: URL.createObjectURL(crop), outcome: "read", result: read };
   } catch (error) {
     if (signal.aborted) throw error;
@@ -171,7 +186,7 @@ onBeforeUnmount(reset);
       @change="onFile"
     />
 
-    <StartStep v-if="screen === 'start'" :several="classifies" @camera="openCamera" @gallery="openGallery" />
+    <StartStep v-if="screen === 'start'" :several="classifies" :readable="readable" @camera="openCamera" @gallery="openGallery" />
     <CameraStep v-else-if="screen === 'camera'" @captured="process" @gallery="openGallery" @close="screen = 'start'" />
     <ProcessingStep v-else-if="screen === 'processing'" :photo-url="photoUrl" v-bind="progress" @cancel="cancel" />
 

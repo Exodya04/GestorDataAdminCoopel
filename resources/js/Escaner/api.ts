@@ -1,8 +1,8 @@
 import type { DetectedDocument } from "./classify";
-import type { ProcessResult } from "./types";
+import type { DocumentType, ProcessResult } from "./types";
 
-// Laravel recibe la foto, la reenvía a la API de OCR, guarda el resultado y lo regresa tal cual.
-const TIMEOUT_MS = 130_000; // Laravel espera hasta 120 s a la API (la primera lectura carga los modelos)
+// Laravel recibe la foto, la manda a leer (RAD o la API de OCR), guarda el resultado y lo regresa.
+const TIMEOUT_MS = 130_000; // Laravel espera hasta 120 s a que se lea
 
 export class ApiError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -16,9 +16,9 @@ function xsrfToken(): string {
   return match ? decodeURIComponent(match[1]!) : "";
 }
 
-/** Lee los datos de un solo documento (o de la foto completa, si no hay clasificador). */
-export function extractDocument(url: string, image: Blob, signal?: AbortSignal): Promise<ProcessResult> {
-  return postImage<ProcessResult>(url, image, signal);
+/** Lee los datos de un solo documento (o de la foto completa y sin `type`, si no hay clasificador). */
+export function extractDocument(url: string, image: Blob, type: DocumentType | null, signal?: AbortSignal): Promise<ProcessResult> {
+  return postImage<ProcessResult>(url, image, signal, type ? { tipo: type } : {});
 }
 
 /** Pregunta qué documentos hay en la foto y dónde está cada uno. */
@@ -26,8 +26,9 @@ export async function classifyPhoto(url: string, image: Blob, signal?: AbortSign
   return (await postImage<{ documentos: DetectedDocument[] }>(url, image, signal)).documentos;
 }
 
-async function postImage<T>(url: string, image: Blob, signal?: AbortSignal): Promise<T> {
+async function postImage<T>(url: string, image: Blob, signal?: AbortSignal, fields: Record<string, string> = {}): Promise<T> {
   const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
   form.append("file", image, image.type === "application/pdf" ? "documento.pdf" : "documento.jpg");
 
   const timeout = AbortSignal.timeout(TIMEOUT_MS);

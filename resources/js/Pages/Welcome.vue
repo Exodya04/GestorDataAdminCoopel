@@ -15,7 +15,7 @@ defineProps({
             <div class="p-6 lg:p-8 border-b border-gray-200">
                 <h1 class="text-2xl font-medium text-gray-900">Lectura de documentos</h1>
                 <p class="mt-4 text-gray-500 leading-relaxed">
-                    Escanea una INE, pasaporte, acta de nacimiento o de defunción, licencia para conducir de la CDMX
+                    Escanea una INE, pasaporte, acta de nacimiento o de defunción, licencia para conducir
                     o carátula bancaria. Leemos sus datos y los validamos al momento.
                 </p>
             </div>

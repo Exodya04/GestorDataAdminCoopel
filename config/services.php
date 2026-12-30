@@ -41,6 +41,14 @@ return [
         'timeout' => (int) env('OCR_API_TIMEOUT', 120),
     ],
 
+    // Lee los documentos (document_ai), un endpoint por tipo. Con `url` y `key`, el escáner usa RAD y el OCR
+    // queda en pausa; sin alguna de las dos, vuelve a leer con el OCR.
+    'rad' => [
+        'url' => env('RAD_API_URL'),
+        'key' => env('RAD_API_KEY'),
+        'timeout' => (int) env('RAD_API_TIMEOUT', 120),
+    ],
+
     // Dice qué documentos hay en una foto. Sin `key`, el escáner no lo usa.
     'clasificador' => [
         'url' => env('CLASIFICADOR_API_URL'),

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Resultado de un escaneo de la API de OCR (FastAPI de doc-extractor).
+ * Resultado de un escaneo: la respuesta de la API de OCR, o la de RAD ya traducida a esa forma (App\Services\RadReader).
  *
  * @property string $status ok | con_observaciones | rechazado
  * @property string|null $document_type tipo del documento; "varios" si la foto traía varias credenciales
@@ -38,7 +38,7 @@ class DocumentScan extends Model
         ];
     }
 
-    /** Arma el registro a partir de la respuesta de `POST /v1/documents/extract`. */
+    /** Arma el registro a partir de un resultado con la forma de `POST /v1/documents/extract`. */
     public static function fromApiResult(array $result): self
     {
         $documents = $result['documents'] ?? [];

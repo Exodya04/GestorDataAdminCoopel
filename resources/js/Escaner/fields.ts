@@ -87,6 +87,28 @@ export const DEATH_CERTIFICATE_FIELDS: FieldDef[] = [
   { key: "identificador_electronico", label: "Identificador electrónico", mono: true },
 ];
 
+/** Certificado de la Secretaría de Salud: no es el acta del Registro Civil. */
+export const DEATH_REPORT_FIELDS: FieldDef[] = [
+  { key: "folio", label: "Folio", mono: true },
+  { key: "primer_apellido", label: "Primer apellido" },
+  { key: "segundo_apellido", label: "Segundo apellido" },
+  { key: "nombres", label: "Nombre(s)" },
+  { key: "curp", label: "CURP", mono: true },
+  { key: "sexo", label: "Sexo", kind: "sex-ine" },
+  { key: "nacionalidad", label: "Nacionalidad" },
+  { key: "fecha_nacimiento", label: "Fecha de nacimiento", kind: "date" },
+  { key: "edad", label: "Edad" },
+  { key: "estado_civil", label: "Estado civil" },
+  { key: "fecha_defuncion", label: "Fecha de defunción", kind: "date" },
+  { key: "hora_defuncion", label: "Hora de defunción" },
+  { key: "lugar_defuncion", label: "Lugar de defunción" },
+  { key: "causas_defuncion", label: "Causas de la defunción" },
+  { key: "informante_nombre", label: "Informante" },
+  { key: "informante_parentesco", label: "Parentesco del informante" },
+  { key: "certificante_nombre", label: "Certificante" },
+  { key: "certificante_cedula", label: "Cédula del certificante", mono: true },
+];
+
 export const BANK_STATEMENT_FIELDS: FieldDef[] = [
   { key: "titular", label: "Titular" },
   { key: "rfc", label: "RFC", mono: true },
@@ -102,7 +124,7 @@ export const DRIVER_LICENSE_FIELDS: FieldDef[] = [
   { key: "curp", label: "CURP", mono: true },
   { key: "numero_licencia", label: "Número de licencia", mono: true },
   { key: "tipo", label: "Tipo", mono: true },
-  { key: "vigencia", label: "Vigencia" },
+  { key: "vigencia", label: "Vigencia", kind: "date" },
   { key: "fecha_expedicion", label: "Fecha de expedición", kind: "date" },
   { key: "antiguedad", label: "Antigüedad", kind: "date" },
   { key: "entidad", label: "Entidad" },
@@ -115,6 +137,7 @@ export function fieldsFor(type: DocumentType | undefined): FieldDef[] {
   if (type === "ine") return INE_FIELDS;
   if (type === "acta_nacimiento") return BIRTH_CERTIFICATE_FIELDS;
   if (type === "acta_defuncion") return DEATH_CERTIFICATE_FIELDS;
+  if (type === "certificado_defuncion") return DEATH_REPORT_FIELDS;
   if (type === "licencia_conducir") return DRIVER_LICENSE_FIELDS;
   if (type === "caratula_bancaria") return BANK_STATEMENT_FIELDS;
   return [];
@@ -140,6 +163,7 @@ export function documentLabel(type: DocumentType | undefined, side: Side | undef
   if (type === "pasaporte") return "Pasaporte";
   if (type === "acta_nacimiento") return "Acta de nacimiento";
   if (type === "acta_defuncion") return "Acta de defunción";
+  if (type === "certificado_defuncion") return "Certificado de defunción";
   if (type === "licencia_conducir") return "Licencia para conducir";
   if (type === "caratula_bancaria") return "Carátula bancaria";
   return "Documento no reconocido";

@@ -8,7 +8,7 @@ withDefaults(defineProps<{ photoUrl: string; title?: string; detail?: string }>(
 });
 defineEmits<{ cancel: [] }>();
 
-// La primera lectura carga los modelos de OCR en el servidor y puede tardar ~30 s.
+// Una lectura puede tardar hasta medio minuto: a los 6 s se avisa, sin quitar el avance.
 const slow = ref(false);
 let timer: number | undefined;
 onMounted(() => (timer = window.setTimeout(() => (slow.value = true), 6000)));
@@ -44,9 +44,8 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 
       <div class="mt-6 text-center" role="status" aria-live="polite">
         <h1 class="text-lg font-medium text-gray-900">{{ title }}</h1>
-        <p class="mt-2 text-sm text-gray-500">
-          {{ slow ? "La primera lectura puede tardar hasta medio minuto. Ya casi." : detail }}
-        </p>
+        <p class="mt-2 text-sm text-gray-500">{{ detail }}</p>
+        <p v-if="slow" class="mt-1 text-sm text-gray-500">Puede tardar hasta medio minuto.</p>
       </div>
     </div>
 

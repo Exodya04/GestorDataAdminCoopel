@@ -1,8 +1,9 @@
 // Contrato de `POST /v1/documents/extract` de la API de OCR (doc-extractor, src/service.py::ProcessResult).
-// Laravel lo reenvía tal cual desde `POST /escaner/extraer` y lo guarda en `document_scans`.
+// Laravel lo regresa desde `POST /escaner/extraer` y lo guarda en `document_scans`. Si lee RAD, Laravel traduce
+// su respuesta a esta misma forma (app/Services/RadReader.php).
 
 export type Status = "ok" | "con_observaciones" | "rechazado";
-export type DocumentType = "ine" | "pasaporte" | "acta_nacimiento" | "acta_defuncion" | "licencia_conducir" | "caratula_bancaria" | "desconocido";
+export type DocumentType = "ine" | "pasaporte" | "acta_nacimiento" | "acta_defuncion" | "certificado_defuncion" | "licencia_conducir" | "caratula_bancaria" | "desconocido";
 export type Side = "anverso" | "reverso" | "no_aplica";
 
 export interface Issue {
@@ -38,8 +39,9 @@ export type FieldValue = string | string[] | boolean | null;
 
 export interface ProcessResult {
   status: Status;
-  backend: "ocr" | "claude";
-  blur: BlurInfo;
+  backend: "ocr" | "claude" | "rad";
+  /** Solo los mide el OCR. */
+  blur: BlurInfo | null;
   quality: QualityInfo | null;
   classification: Classification | null;
   data: (Record<string, FieldValue> & { illegible_fields?: string[] }) | null;
@@ -48,4 +50,6 @@ export interface ProcessResult {
   /** Solo si la foto traía varias credenciales: un resultado completo por cada una. Entonces
    *  `classification` y `data` vienen vacíos y el resultado de arriba es el resumen. */
   documents?: ProcessResult[];
+  /** Solo si leyó RAD: su respuesta original, resumida. */
+  rad?: { codigo: number; estado: string; endpoint: string; coincidencias: string[] };
 }

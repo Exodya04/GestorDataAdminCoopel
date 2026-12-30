@@ -24,24 +24,25 @@ export interface BatchItem {
   detected: DetectedDocument;
   /** Recorte que se mandó a leer; vacío si no se mandó. */
   photoUrl: string;
-  /** `unsupported`: se identificó, pero el OCR no sabe leer ese tipo. */
+  /** `unsupported`: se identificó, pero todavía no se leen los datos de ese tipo. */
   outcome: "read" | "unsupported" | "failed";
   result: ProcessResult | null;
   error: string;
 }
 
-/** Tipos del clasificador que el OCR sabe leer, con el nombre que les da el OCR. */
-const OCR_TYPES: Record<string, DocumentType> = {
+/** Tipos del clasificador que tienen ficha en el escáner. Cuáles se leen lo dice Laravel (`readable`). */
+const DOCUMENT_TYPES: Record<string, DocumentType> = {
   credencial_elector: "ine",
   pasaporte: "pasaporte",
   acta_nacimiento: "acta_nacimiento",
   acta_defuncion: "acta_defuncion",
+  certificado_defuncion: "certificado_defuncion",
   licencia_conducir: "licencia_conducir",
   caratula_bancaria: "caratula_bancaria",
 };
 
-export function ocrType(detected: DetectedDocument): DocumentType | null {
-  return OCR_TYPES[detected.tipo] ?? null;
+export function documentType(detected: DetectedDocument): DocumentType | null {
+  return DOCUMENT_TYPES[detected.tipo] ?? null;
 }
 
 /** El recorte puede alcanzar a un vecino y el OCR regresar varios: se queda el del tipo esperado. */
@@ -49,10 +50,10 @@ export function pickExpected(result: ProcessResult, expected: DocumentType): Pro
   return result.documents?.find((d) => d.classification?.document_type === expected) ?? result;
 }
 
-/** El OCR reconoció otro tipo distinto al que dijo el clasificador. */
+/** Al leerlo se reconoció un tipo distinto al que dijo el clasificador. */
 export function typeMismatch(item: BatchItem): boolean {
   const read = item.result?.classification?.document_type;
-  return !!read && read !== "desconocido" && read !== ocrType(item.detected);
+  return !!read && read !== "desconocido" && read !== documentType(item.detected);
 }
 
 /** Aire alrededor de la caja, en proporción a su tamaño: las cajas del modelo no son exactas. */

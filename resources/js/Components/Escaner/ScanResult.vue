@@ -7,7 +7,7 @@ import { fieldRows } from "@/Escaner/fieldRows";
 import type { ProcessResult } from "@/Escaner/types";
 
 /**
- * Ficha de un resultado del OCR. La usan el escáner público (con consejos para repetir la foto)
+ * Ficha de un resultado. La usan el escáner público (con consejos para repetir la foto)
  * y el detalle del panel (sin ellos). Los botones van en el slot `actions`.
  */
 const props = withDefaults(defineProps<{ result: ProcessResult; photoUrl?: string; retakeHelp?: boolean; focus?: boolean }>(), {
@@ -61,8 +61,9 @@ const summary = computed(() => {
   }
   if (r.status === "ok") return "Comprueba que coincidan con el documento.";
   if (r.status === "con_observaciones") return "Leímos el documento, pero hay datos que conviene revisar. Están marcados abajo.";
-  // Rechazo: el mensaje del servidor es técnico; aquí se explica en palabras de la persona.
-  if (r.blur.is_blurry) return "La foto salió borrosa y no se alcanzan a leer los datos.";
+  // Rechazo: el mensaje del OCR es técnico y aquí se explica; el de RAD ya viene en palabras de la persona.
+  if (r.backend === "rad") return r.message;
+  if (r.blur?.is_blurry) return "La foto salió borrosa y no se alcanzan a leer los datos.";
   if (r.quality?.reasons.some((x) => x.startsWith("Reflejo"))) return "Un reflejo tapa parte del documento.";
   if (r.quality?.reasons.some((x) => x.startsWith("Resolución"))) return "El documento se ve muy pequeño en la foto.";
   if (tooFew.value) return "Reconocimos el documento, pero se ve muy lejos y no alcanzamos a leer sus datos.";
@@ -108,13 +109,15 @@ function rejectReason(doc: ProcessResult): string {
 const retakeTips = computed(() => {
   const r = props.result;
   const tips: string[] = [];
-  if (r.blur.is_blurry) tips.push("Apoya los codos o el celular para que no se mueva, y espera a que enfoque.");
+  if (r.blur?.is_blurry) tips.push("Apoya los codos o el celular para que no se mueva, y espera a que enfoque.");
   if (r.quality && r.quality.glare_ratio > 0.02) tips.push("Inclina un poco el documento o apaga el flash para quitar el reflejo.");
   if ((r.quality && r.quality.reasons.some((x) => x.startsWith("Resolución"))) || tooFew.value)
     tips.push("Acerca el celular: el documento debe llenar el marco.");
   if (r.classification?.document_type === "desconocido")
     tips.push(
-      "Usa tu INE (frente o reverso), la página de datos del pasaporte, un acta de nacimiento o de defunción, el frente de tu licencia de la CDMX o la carátula de tu cuenta de débito con RFC y CLABE.",
+      r.backend === "rad"
+        ? "Usa tu INE (frente o reverso), la página de datos del pasaporte, un acta de nacimiento o de defunción, un certificado de defunción, el frente de tu licencia o una carátula bancaria con CLABE."
+        : "Usa tu INE (frente o reverso), la página de datos del pasaporte, un acta de nacimiento o de defunción, el frente de tu licencia de la CDMX o la carátula de tu cuenta de débito con RFC y CLABE.",
     );
   if (!tips.length) tips.push("Toma la foto con luz pareja y el documento completo dentro del marco.");
   return tips;
@@ -125,14 +128,15 @@ const technical = computed(() => {
   const items = [
     { label: "Resultado", value: r.message },
     ...many.value.map((d, i) => ({ label: `Documento ${i + 1}`, value: d.message })),
-    { label: "Nitidez", value: `${r.blur.laplacian_variance.toFixed(0)} (mínimo ${r.blur.threshold.toFixed(0)})` },
   ];
+  if (r.blur) items.push({ label: "Nitidez", value: `${r.blur.laplacian_variance.toFixed(0)} (mínimo ${r.blur.threshold.toFixed(0)})` });
   if (r.quality) {
     items.push({ label: "Reflejo", value: `${(r.quality.glare_ratio * 100).toFixed(1)} % del documento` });
     items.push({ label: "Resolución", value: `${r.quality.short_side_px} px de lado corto` });
     items.push({ label: "Recorte automático", value: r.quality.document_cropped ? "Sí" : "No, se usó la foto completa" });
   }
-  items.push({ label: "Motor", value: r.backend === "ocr" ? "OCR local" : "Claude" });
+  items.push({ label: "Motor", value: { ocr: "OCR local", claude: "Claude", rad: "RAD" }[r.backend] });
+  if (r.rad) items.push({ label: "Respuesta de RAD", value: `${r.rad.codigo} ${r.rad.estado}` });
   return items;
 });
 </script>

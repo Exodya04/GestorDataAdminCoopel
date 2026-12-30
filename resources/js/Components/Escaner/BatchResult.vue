@@ -38,6 +38,7 @@ const cards = computed(() =>
     const reason =
       outcome === "unsupported" ? "Lo identificamos, pero todavía no leemos los datos de este tipo de documento."
       : outcome === "failed" ? item.error
+      : !read && result?.backend === "rad" ? result.message
       : !read ? "No alcanzamos a leer sus datos. Toma una foto más cerca, solo de este documento."
       : "";
 
