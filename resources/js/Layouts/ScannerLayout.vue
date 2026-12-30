@@ -16,19 +16,20 @@ const appName = import.meta.env.VITE_APP_NAME || 'Escáner';
         <div class="min-h-screen bg-gray-100">
             <nav class="bg-white border-b border-gray-100">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="flex justify-between items-center h-16">
-                        <Link :href="route('home')" class="flex items-center gap-3">
+                    <div class="flex justify-between items-center gap-4 h-16">
+                        <Link :href="route('home')" class="flex shrink-0 items-center gap-3">
                             <ApplicationMark class="block h-9 w-auto" />
                             <span class="font-semibold text-gray-800">{{ appName }}</span>
                         </Link>
 
-                        <Link
-                            v-if="$page.props.auth.user"
-                            :href="route('dashboard')"
-                            class="text-sm font-medium text-gray-600 hover:text-gray-900"
-                        >
-                            Ir al panel
-                        </Link>
+                        <!-- El nombre siempre a la vista: en un equipo compartido se nota si la sesión es de otra persona. -->
+                        <div v-if="$page.props.auth.user" class="flex min-w-0 items-center gap-4 text-sm font-medium text-gray-600">
+                            <Link v-if="$page.props.auth.user.is_admin" :href="route('dashboard')" class="hover:text-gray-900">
+                                Panel
+                            </Link>
+                            <span class="truncate text-gray-500" :title="$page.props.auth.user.email">{{ $page.props.auth.user.name }}</span>
+                            <Link :href="route('logout')" method="post" as="button" class="hover:text-gray-900">Salir</Link>
+                        </div>
                         <Link
                             v-else
                             :href="route('login')"

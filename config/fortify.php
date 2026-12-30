@@ -162,9 +162,11 @@ return [
     */
 
     'features' => [
-        // Registro público apagado: los usuarios se crean con `php artisan usuarios:crear`.
+        // Registro público apagado: los usuarios (los que escanean y los del panel) se crean con `php artisan usuarios:crear`.
         // Features::registration(),
-        Features::resetPasswords(),
+        // Recuperar la contraseña por correo, solo si se mandan correos de verdad: con `log` el mensaje nunca llega.
+        // Mientras tanto se cambia con el mismo comando.
+        ...(env('MAIL_MAILER', 'log') === 'log' ? [] : [Features::resetPasswords()]),
         // Features::emailVerification(),
         Features::updateProfileInformation(),
         Features::updatePasswords(),

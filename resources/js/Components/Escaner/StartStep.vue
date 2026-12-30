@@ -69,7 +69,7 @@ const tips = [
 
     <p class="flex items-center gap-2 px-6 pb-6 lg:px-8 text-xs text-gray-500">
       <ScanIcon name="lock" :size="16" class="shrink-0" />
-      La foto no se guarda. Los datos leídos quedan registrados para que el equipo los revise.
+      La foto no se guarda. Los datos leídos quedan registrados a tu nombre para que el equipo los revise.
     </p>
   </div>
 </template>

@@ -22,11 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Cada lectura de OCR cuesta segundos de CPU: el escáner público se limita por IP.
+        // Cada lectura cuesta (CPU con el OCR, dinero con RAD): el escáner se limita por usuario.
         // Una foto trae varios documentos y cada uno es una lectura: el límite de lecturas es más alto que el de fotos.
         foreach (['clasificador' => 10, 'escaner' => 40] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)
-                ->by($name.'|'.$request->ip())
+                ->by($name.'|'.$request->user()->id)
                 ->response(fn () => response()->json([
                     'detail' => 'Hiciste muchos escaneos seguidos. Espera un minuto e inténtalo de nuevo.',
                 ], 429)));

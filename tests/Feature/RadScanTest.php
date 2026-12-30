@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\DocumentScan;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -22,6 +23,7 @@ class RadScanTest extends TestCase
         parent::setUp();
         config(['services.rad.url' => 'http://rad.test/', 'services.rad.key' => 'rad_llave-de-prueba', 'services.ocr.url' => 'http://ocr.test']);
         Http::preventStrayRequests();
+        $this->actingAs(User::factory()->create());
     }
 
     private function scan(?string $type = null, ?UploadedFile $file = null): TestResponse

@@ -24,6 +24,7 @@ class User extends Authenticatable
 
     /**
      * The attributes that are mass assignable.
+     * `is_admin` (ve en el panel los escaneos de todos) no está aquí a propósito: solo lo pone `usuarios:crear`.
      *
      * @var array<int, string>
      */
@@ -63,6 +64,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'is_admin' => 'boolean',
             'password' => 'hashed',
         ];
     }

@@ -16,8 +16,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Escáner público (sin login): muestra la página y manda a leer cada foto.
- * Lee RAD si está configurado; si no, la API de OCR. El resultado se guarda en `document_scans` y se regresa al navegador.
+ * Escáner: muestra la página y manda a leer cada foto.
+ * Lee RAD si está configurado; si no, la API de OCR. El resultado se guarda en `document_scans`,
+ * a nombre de quien escaneó, y se regresa al navegador.
  */
 class ScanController extends Controller
 {
@@ -104,7 +105,7 @@ class ScanController extends Controller
 
     private function saved(array $result): JsonResponse
     {
-        DocumentScan::fromApiResult($result)->save();
+        DocumentScan::fromApiResult($result)->user()->associate(auth()->user())->save();
 
         return response()->json($result);
     }

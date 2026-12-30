@@ -10,21 +10,29 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
+use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\text;
 
 /**
- * Alta de usuarios del panel. El registro público está apagado (config/fortify.php):
- * solo quien tiene acceso al servidor puede crear cuentas que ven los escaneos.
+ * Alta de usuarios. El registro público está apagado (config/fortify.php): solo quien tiene acceso al servidor
+ * puede crear cuentas. Todas sirven para escanear; el panel enseña los escaneos de todos y se da aparte.
+ * Con el correo de una cuenta que ya existe, la actualiza: es la forma de cambiar una contraseña olvidada.
  */
-#[Signature('usuarios:crear {--name= : Nombre} {--email= : Correo}')]
-#[Description('Crea un usuario que puede entrar al panel de escaneos')]
+#[Signature('usuarios:crear {--name= : Nombre} {--email= : Correo} {--panel : También ve en el panel los escaneos de todos}')]
+#[Description('Crea un usuario para escanear (o también ver el panel), o le cambia la contraseña si ya existe')]
 class CreateUser extends Command
 {
     public function handle(): int
     {
         $name = $this->option('name') ?: text('Nombre', required: true);
         $email = $this->option('email') ?: text('Correo', required: true);
+
+        $user = User::firstWhere('email', $email) ?? new User;
+        if ($user->exists && ! confirm("{$email} ya tiene cuenta. ¿Cambiarle la contraseña?", default: false, yes: 'Sí', no: 'No')) {
+            return self::FAILURE;
+        }
+
         $password = password('Contraseña (mínimo 8 caracteres)', required: true);
         $confirmation = password('Confirma la contraseña', required: true);
 
@@ -32,7 +40,7 @@ class CreateUser extends Command
             ['name' => $name, 'email' => $email, 'password' => $password, 'password_confirmation' => $confirmation],
             [
                 'name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+                'email' => ['required', 'string', 'email', 'max:255'],
                 'password' => ['required', 'string', Password::default(), 'confirmed'],
             ],
         );
@@ -45,13 +53,17 @@ class CreateUser extends Command
             return self::FAILURE;
         }
 
-        User::create([
+        $admin = $this->option('panel') || confirm('¿Puede ver en el panel los escaneos de todos?', default: (bool) $user->is_admin, yes: 'Sí', no: 'No');
+        $done = $user->exists ? 'actualizado' : 'creado';
+
+        $user->forceFill([
             'name' => $name,
             'email' => $email,
             'password' => Hash::make($password),
-        ]);
+            'is_admin' => $admin,
+        ])->save();
 
-        $this->components->info("Usuario {$email} creado.");
+        $this->components->info("Usuario {$email} {$done}: puede escanear".($admin ? ' y ver el panel.' : '.'));
 
         return self::SUCCESS;
     }

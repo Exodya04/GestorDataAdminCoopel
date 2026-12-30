@@ -14,6 +14,8 @@ interface ScanRow {
   issues_count: number;
   message: string;
   created_at: string;
+  /** Vacío en los escaneos de cuando el escáner era público. */
+  user: { name: string; email: string } | null;
 }
 
 interface Paginator<T> {
@@ -26,9 +28,11 @@ interface Paginator<T> {
 
 const props = defineProps<{
   scans: Paginator<ScanRow>;
-  filters: { status: string; type: string };
+  filters: { status: string; type: string; user: string };
   totals: Partial<Record<Status, number>>;
   types: string[];
+  /** Quienes han escaneado algo. */
+  users: { id: number; name: string; email: string }[];
 }>();
 
 const form = reactive({ ...props.filters });
@@ -42,6 +46,7 @@ watch(form, () => {
   );
 });
 
+const filtered = computed(() => Object.values(form).some((v) => v !== ""));
 const total = computed(() => Object.values(props.totals).reduce((sum, n) => sum + (n ?? 0), 0));
 
 const stats = computed(() => [
@@ -109,17 +114,26 @@ function pageLabel(label: string): string {
                 <option value="sin_tipo">Sin reconocer</option>
               </select>
             </label>
+            <label class="block">
+              <span class="block text-sm font-medium text-gray-700">Usuario</span>
+              <select v-model="form.user" class="mt-1 max-w-xs border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <option value="">Todos</option>
+                <option v-for="user in users" :key="user.id" :value="String(user.id)">{{ user.name }} ({{ user.email }})</option>
+                <option value="sin_usuario">Sin usuario</option>
+              </select>
+            </label>
             <p class="ml-auto text-sm text-gray-500">
               <template v-if="scans.total">Mostrando {{ scans.from }}–{{ scans.to }} de {{ scans.total }}</template>
             </p>
           </div>
 
           <!-- Tabla -->
-          <div v-if="scans.data.length" class="overflow-x-auto">
+          <div v-if="scans.data.length" class="relative overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
               <thead class="bg-gray-50">
                 <tr>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Fecha</th>
+                  <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Usuario</th>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Documento</th>
                   <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Estatus</th>
                   <th scope="col" class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Avisos</th>
@@ -130,6 +144,9 @@ function pageLabel(label: string): string {
               <tbody class="divide-y divide-gray-200 bg-white">
                 <tr v-for="scan in scans.data" :key="scan.id" class="hover:bg-gray-50">
                   <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">{{ formatDateTime(scan.created_at) }}</td>
+                  <td class="max-w-[10rem] truncate px-6 py-4 text-sm" :class="scan.user ? 'text-gray-900' : 'text-gray-400'" :title="scan.user?.email">
+                    {{ scan.user?.name ?? "Sin usuario" }}
+                  </td>
                   <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900">{{ typeLabel(scan.document_type, scan.documents_count) }}</td>
                   <td class="whitespace-nowrap px-6 py-4 text-sm">
                     <span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset" :class="STATUS_CHIPS[scan.status]">
@@ -137,7 +154,7 @@ function pageLabel(label: string): string {
                     </span>
                   </td>
                   <td class="whitespace-nowrap px-6 py-4 text-right text-sm tabular-nums text-gray-500">{{ scan.issues_count }}</td>
-                  <td class="max-w-md truncate px-6 py-4 text-sm text-gray-500" :title="scan.message">{{ scan.message }}</td>
+                  <td class="max-w-xs truncate px-6 py-4 text-sm text-gray-500" :title="scan.message">{{ scan.message }}</td>
                   <td class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
                     <Link
                       :href="route('escaneos.show', scan.id)"
@@ -155,10 +172,10 @@ function pageLabel(label: string): string {
 
           <div v-else class="px-6 py-16 text-center">
             <p class="text-lg font-medium text-gray-900">
-              {{ form.status || form.type ? "No hay escaneos con esos filtros" : "Todavía no hay escaneos" }}
+              {{ filtered ? "No hay escaneos con esos filtros" : "Todavía no hay escaneos" }}
             </p>
             <p class="mt-2 text-sm text-gray-500">
-              {{ form.status || form.type ? "Prueba con otro estatus o tipo de documento." : "Los documentos que se lean en el escáner aparecerán aquí." }}
+              {{ filtered ? "Prueba con otro estatus, tipo de documento o usuario." : "Los documentos que se lean en el escáner aparecerán aquí." }}
             </p>
           </div>
 

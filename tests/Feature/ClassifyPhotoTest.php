@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -19,6 +20,7 @@ class ClassifyPhotoTest extends TestCase
     {
         parent::setUp();
         config(['services.clasificador.url' => 'http://clasificador.test/', 'services.clasificador.key' => 'llave-de-prueba']);
+        $this->actingAs(User::factory()->create());
     }
 
     private function classify(?UploadedFile $file = null): TestResponse

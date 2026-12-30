@@ -7,7 +7,7 @@ import { formatDateTime } from "@/Escaner/labels";
 import type { ProcessResult } from "@/Escaner/types";
 
 const props = defineProps<{
-  scan: { id: number; status: string; document_type: string | null; created_at: string; result: ProcessResult };
+  scan: { id: number; status: string; document_type: string | null; created_at: string; user: { name: string; email: string } | null; result: ProcessResult };
 }>();
 
 const rawJson = computed(() => JSON.stringify(props.scan.result, null, 2));
@@ -19,7 +19,10 @@ const rawJson = computed(() => JSON.stringify(props.scan.result, null, 2));
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 class="font-semibold text-xl text-gray-800 leading-tight">Escaneo #{{ scan.id }}</h2>
-          <p class="mt-1 text-sm text-gray-500">{{ formatDateTime(scan.created_at) }}</p>
+          <p class="mt-1 text-sm text-gray-500">
+            {{ formatDateTime(scan.created_at) }} ·
+            {{ scan.user ? `Escaneado por ${scan.user.name} (${scan.user.email})` : "Sin usuario" }}
+          </p>
         </div>
         <Link :href="route('dashboard')" class="text-sm font-medium text-indigo-600 hover:text-indigo-900">← Volver a escaneos</Link>
       </div>

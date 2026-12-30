@@ -17,6 +17,12 @@ class DocumentScanTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->admin()->create());
+    }
+
     /** Respuesta de la API de OCR con datos ficticios. */
     private function apiResult(array $overrides = []): array
     {
@@ -31,13 +37,6 @@ class DocumentScanTest extends TestCase
             'message' => 'Documento leído con observaciones.',
             'documents' => [],
         ], $overrides);
-    }
-
-    public function test_el_escaner_se_abre_sin_iniciar_sesion(): void
-    {
-        $this->get('/escaner')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Escaner'));
     }
 
     public function test_un_escaneo_se_reenvia_a_la_api_y_se_guarda(): void
@@ -113,22 +112,12 @@ class DocumentScanTest extends TestCase
         $this->assertDatabaseCount('document_scans', 0);
     }
 
-    public function test_el_panel_y_el_detalle_piden_sesion(): void
-    {
-        $scan = DocumentScan::fromApiResult($this->apiResult());
-        $scan->save();
-
-        $this->get('/dashboard')->assertRedirect('/login');
-        $this->get("/escaneos/{$scan->id}")->assertRedirect('/login');
-    }
-
     public function test_el_panel_lista_los_escaneos_sin_el_json(): void
     {
         DocumentScan::fromApiResult($this->apiResult())->save();
         DocumentScan::fromApiResult($this->apiResult(['status' => 'rechazado', 'classification' => null]))->save();
 
-        $this->actingAs(User::factory()->create())
-            ->get('/dashboard?status=rechazado')
+        $this->get('/dashboard?status=rechazado')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
@@ -144,8 +133,7 @@ class DocumentScanTest extends TestCase
         $scan = DocumentScan::fromApiResult($this->apiResult());
         $scan->save();
 
-        $this->actingAs(User::factory()->create())
-            ->get("/escaneos/{$scan->id}")
+        $this->get("/escaneos/{$scan->id}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Escaneos/Show')

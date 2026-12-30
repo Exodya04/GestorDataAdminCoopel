@@ -39,6 +39,12 @@ class UserFactory extends Factory
         ];
     }
 
+    /** Además de escanear, ve en el panel los escaneos de todos. */
+    public function admin(): static
+    {
+        return $this->state(['is_admin' => true]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

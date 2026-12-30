@@ -62,7 +62,8 @@ return [
         // Features::profilePhotos(),
         // Features::api(),
         // Features::teams(['invitations' => true]),
-        Features::accountDeletion(),
+        // Apagado: cada escaneo guarda quién lo hizo, y borrando su cuenta se perdería.
+        // Features::accountDeletion(),
     ],
 
     /*

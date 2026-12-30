@@ -64,11 +64,13 @@ async function postImage<T>(url: string, image: Blob, signal?: AbortSignal, fiel
       /* respuesta sin JSON */
     }
     const fallback =
+      response.status === 401 ? "Tu sesión terminó. Recarga la página y vuelve a entrar." :
       response.status === 419 ? "La página expiró. Recárgala e inténtalo de nuevo." :
       response.status === 413 ? "La foto es demasiado pesada." :
       response.status >= 500 ? "El servicio tuvo un problema al leer la foto." :
       "No pudimos procesar la foto.";
-    throw new ApiError(response.status === 419 ? fallback : detail || fallback, response.status);
+    // En estos dos el detalle viene de Laravel, en inglés.
+    throw new ApiError([401, 419].includes(response.status) ? fallback : detail || fallback, response.status);
   }
   return (await response.json()) as T;
 }
